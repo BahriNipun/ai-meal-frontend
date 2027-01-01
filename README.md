@@ -46,7 +46,7 @@ npm start
 
 Keep `REACT_APP_API_URL=/api` for same-origin requests. An absolute URL bypasses the proxy and requires a server that allows the browser origin. Never store credentials in frontend environment variables or the bundle.
 
-This UI does not supply a virtual key. Journal writes and history work without AI. The dev API uses Qwen for text when a valid gateway key is provided and disables photo forwarding. For gateway-specific testing, use the [Meal API Postman collection](https://github.com/BahriNipun/ai-meal-intelligence-coach/tree/main/postman). Meal suggestions require gateway access. Saving a meal returns HTTP 200 for `completed`, `analysis_unavailable` and `processing_incomplete`. All three mean the meal was saved.
+Journal writes and history work without AI. Meal API authenticates to the gateway using workload identity. The dev configuration uses Qwen for text and disables photo forwarding. Meal suggestions require gateway access. Saving a meal returns HTTP 200 for `completed`, `analysis_unavailable` and `processing_incomplete`. All three mean the meal was saved.
 
 ## Technical design
 
