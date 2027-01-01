@@ -5,7 +5,8 @@ import bowl from "./bowl.svg";
 
 const issues = {
   review_storage: "Analysis saved. Full coaching details may be unavailable after refresh.",
-  ai_request: "The AI service could not complete the request.",
+  ai_auth: "The AI gateway rejected the key or model access.",
+  ai_request: "AI analysis is unavailable. Check the gateway connection and credentials.",
   ai_rate_limit: "The AI service reached its request limit.",
   ai_response: "The AI response was missing or could not be validated.",
   analysis_storage: "The estimates are available here, but the database did not confirm saving them.",

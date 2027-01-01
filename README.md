@@ -2,7 +2,7 @@
 
 Meal Coach helps people review what they ate and decide what to eat next. Log a meal in words or from a photo, explore estimated nutrition and food patterns, and ask for an idea based on previous meals.
 
-**[Backend and database setup](https://github.com/cloud-demo-projects/demo-ai-meal-intelligence-coach#readme) · [Run locally](#run-locally) · [Technical design](#technical-design) · [Roadmap](#roadmap)**
+**[Backend and database setup](https://github.com/BahriNipun/ai-meal-intelligence-coach#readme) · [Run locally](#run-locally) · [Technical design](#technical-design) · [Roadmap](#roadmap)**
 
 > **Demo status** — Use synthetic profiles, photos and readings only. Anyone with access can switch profiles and see saved data. Profile selection provides no authentication. AI estimates are separate from measured glucose.
 
@@ -19,7 +19,7 @@ Meal Coach helps people review what they ate and decide what to eat next. Log a 
 
 ### How personalization works
 
-Try **“Suggest a low-carb, high-protein lunch using foods I often eat.”** The API sends the request, up to 30 recent meal descriptions and up to 20 frequent foods to Azure OpenAI. With no history, the suggestion uses the request alone. The result includes a dish, preparation steps and a reason. Requesting an idea does not log a meal.
+Try **“Suggest a low-carb, high-protein lunch using foods I often eat.”** The API sends the request, up to 30 recent meal descriptions and up to 20 frequent foods to the configured AI gateway when available. With no history, the suggestion uses the request alone. The result includes a dish, preparation steps and a reason. Requesting an idea does not log a meal.
 
 New AI estimates use **1–3 low, 4–7 medium and 8–10 high**. Older categorical ratings contribute 2, 5.5 or 9 to averages. Saved coaching may show the original three-point scale. Glucose readings are optional and currently excluded from AI scoring and meal suggestions.
 
@@ -27,35 +27,35 @@ New AI estimates use **1–3 low, 4–7 medium and 8–10 high**. Older categori
 
 Use Node.js and npm with the committed [lockfile](package-lock.json). The examples use PowerShell. The frontend and API run in separate terminals.
 
-1. **Start the API.** Follow the [backend setup](https://github.com/cloud-demo-projects/demo-ai-meal-intelligence-coach#run-locally) to configure Supabase and Azure OpenAI. From the backend's `src` folder with its Python environment active, run `func start`. Check that `http://localhost:7071/api/users?limit=1` returns a JSON array, which may be empty.
-2. **Start the UI** in a second terminal. Skip the clone if you already have this repository.
+1. Choose a backend. The default is the [Docker Compose FastAPI and PostgreSQL stack](https://github.com/BahriNipun/ai-meal-intelligence-coach#run-the-complete-stack-in-docker) on port 7072. For a host Python instance use port 7071. For the private AKS deployment, use the existing authorized port-forward on port 17072. Keep its terminal open. Writes through that tunnel persist in shared dev PostgreSQL.
+2. From the frontend repository, start the development server. Set the port in this terminal only. Do not change the Docker Compose port when selecting AKS.
 
 ```powershell
-git clone https://github.com/cloud-demo-projects/demo-agentic-ai-frontend.git
-Set-Location demo-agentic-ai-frontend
 npm ci
+$env:MEAL_API_PORT = "7072"  # Choose 7071 for host Python or 17072 for the AKS tunnel
+Invoke-RestMethod "http://127.0.0.1:$env:MEAL_API_PORT/health/ready"
 npm start
 ```
 
-3. Open [localhost:3000](http://localhost:3000). Create a test profile with `demo@example.com` or select an existing demo profile.
-4. Choose **Log a meal**, enter “Two eggs, a slice of toast and an apple” and select **Save & analyze**. Reload to verify journal persistence. Open **Meal Ideas** to try a request. You can skip glucose tracking entirely.
+3. Open [the frontend](http://127.0.0.1:3000). Create or select a synthetic profile. Choose **Log a meal**, enter “Rice and chickpeas”, and save once. Refresh to confirm the meal is in history.
+4. Save a synthetic linked glucose reading and check the same profile after a refresh. The API returns normalized mg/dL even when a value was entered in mmol/L.
 
 ### API configuration
 
-The committed `.env` uses `REACT_APP_API_URL=/api`. During development, the proxy in [package.json](package.json) forwards API calls to `http://localhost:7071`. No browser-side credentials are needed for the default local setup.
+[The development proxy](src/setupProxy.js) forwards only `/api` paths to the loopback port specified by `MEAL_API_PORT`. It preserves the prefix and query string. Restart the dev server after changing the port. The tracked `.env` contains public defaults. The production host must also route `/api` to FastAPI. React's development proxy is absent from the static build.
 
-For a different backend, set `REACT_APP_API_URL` in `.env.local` to the API base URL including `/api`, then restart the dev server. A different origin needs CORS configured on the server. For a production build, configure the URL before building or route `/api` through the hosting layer. The development proxy does not ship with the static files.
+Keep `REACT_APP_API_URL=/api` for same-origin requests. An absolute URL bypasses the proxy and requires a server that allows the browser origin. Never store credentials in frontend environment variables or the bundle.
 
-**Keep secrets server-side.** Browser configuration is public. Never put Supabase credentials, Azure OpenAI keys or Function keys in `REACT_APP_*` variables.
+This UI does not supply a virtual key. Journal writes and history work without AI. The dev API uses Qwen for text when a valid gateway key is provided and disables photo forwarding. For gateway-specific testing, use the [Meal API Postman collection](https://github.com/BahriNipun/ai-meal-intelligence-coach/tree/main/postman). Meal suggestions require gateway access. Saving a meal returns HTTP 200 for `completed`, `analysis_unavailable` and `processing_incomplete`. All three mean the meal was saved.
 
 ## Technical design
 
 ```mermaid
 flowchart LR
     UI[React screens] --> API[Axios API modules]
-    API -->|/api| Host[Azure Functions]
-    Host --> DB[(Supabase Postgres)]
-    Host --> AI[Azure OpenAI]
+    API -->|/api| Host[FastAPI]
+    Host --> DB[(PostgreSQL)]
+    Host --> AI[Enterprise AI Gateway]
 ```
 
 | Code | Responsibility |
@@ -82,9 +82,9 @@ The build produces `build/`. Use `npm test` for interactive watch mode.
 
 | Symptom | What to check |
 | --- | --- |
-| Profiles fail to load or the UI receives HTML | Check the API URL, port 7071 and the `/api` prefix. Restart after changing environment variables. |
-| A meal was saved without analysis | Check the backend's Azure deployment and logs. Review the journal before submitting again to avoid duplicates. |
-| A photo is rejected | Use one still JPEG, PNG or WebP up to 8 MiB and 25 megapixels. Text entry remains available. |
+| Profiles fail to load or the UI receives HTML | Check the dev proxy port, API readiness and the `/api` prefix. Restart after changing environment variables. |
+| A meal was saved without analysis | Check the issue code and gateway access. Review the journal before submitting again to avoid duplicates. |
+| A photo is rejected | Confirm that a vision model is configured. Use one still JPEG, PNG or WebP up to 8 MiB and 25 megapixels. Text entry remains available. |
 
 ## Roadmap
 

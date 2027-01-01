@@ -66,7 +66,7 @@ export default function PhotoUpload({ onUse, inline = false, disabled = false, o
       onChange={event => choose(event.target.files?.[0])} />
     <small>JPEG, PNG or WebP · Up to 8 MB and 25 megapixels.</small>
     {preview && <img className="meal-preview" src={preview} alt="Selected meal" />}
-    <p>Analysis sends your photo to Azure OpenAI. The app does not save the image.</p>
+    <p>Photo analysis requires a vision model. The dev gateway supports text only. The app does not save the image.</p>
     <div className="photo-actions">
       {!result && <button type="button" className="action" disabled={busy || disabled || !file} onClick={analyze}>
         {busy ? "Analyzing photo…" : "Analyze Photo"}

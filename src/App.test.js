@@ -121,6 +121,8 @@ test("shows the trends empty state and opens Meal Ideas", async () => {
 });
 
 test.each([
+  ["analysis_unavailable", "ai_auth", "rejected the key or model access"],
+  ["analysis_unavailable", "ai_rate_limit", "request limit"],
   ["analysis_unavailable", "ai_response", "could not be validated"],
   ["processing_incomplete", "analysis_storage", "database did not confirm"],
   ["processing_incomplete", "food_patterns", "food pattern update"]

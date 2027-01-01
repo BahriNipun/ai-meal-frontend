@@ -2,7 +2,7 @@ import { getReadings, saveReading } from "./glucoseApi";
 import { getFoodPatterns } from "./foodApi";
 import apiClient from "./apiClient";
 import { getUsers, registerUser } from "./userApi";
-import { analyzePhoto, getMealHistory, logMeal } from "./mealApi";
+import { analyzePhoto, getMealHistory, logMeal, suggestMeal } from "./mealApi";
 
 const adapter = jest.fn();
 const original = apiClient.defaults.adapter;
@@ -40,7 +40,7 @@ test("registration trims values and excludes extra fields", async () => {
 
 test.each(["completed", "analysis_unavailable", "processing_incomplete"])("keeps saved meal status %s", async status => {
   const input = { userId: "user-id", mealText: "Rice", mealType: "lunch" };
-  const result = { status, mealId: "meal-id", coaching: status === "completed" ? { nextStep: "Compare" } : null };
+  const result = { status, userId: input.userId, mealId: "meal-id", coaching: status === "completed" ? { nextStep: "Compare" } : null };
   respond(result);
   await expect(logMeal(input)).resolves.toEqual(result);
   expect(request()).toMatchObject({ method: "post", url: "/meals" });
@@ -87,11 +87,13 @@ test("loads scoped food patterns and rejects a different profile", async () => {
 });
 
 test("uses scoped glucose endpoints and checks profile identity", async () => {
-  respond({userId:"other",readings:[]});
+  respond({userId:"other",readings:[],hasMore:false});
   await expect(getReadings("u",{mealId:"meal", offset:0})).rejects.toMatchObject({code:"INVALID_RESPONSE"});
   expect(request().url).toBe("/users/u/glucose-readings");
   expect(request().params.mealId).toBe("meal");
-  respond({id:"reading"});
+  adapter.mockResolvedValueOnce({ status: 201, data: {
+    id: "reading", mealId: null, recordedAt: "2026-01-01T10:00:00Z", context: "fasting", value: 110, unit: "mg/dL",
+  } });
   await saveReading("u",{value:110,unit:"mg/dL"});
   expect(adapter.mock.calls[1][0].method).toBe("post");
 });
@@ -102,4 +104,33 @@ test("sends the original file as multipart form data", async () => {
   await analyzePhoto(file);
   expect(request().url).toBe("/analyze_photo");
   expect(request().data.get("file")).toBe(file);
+});
+
+test("rejects a save response from another profile without replaying the POST", async () => {
+  respond({ userId: "other", mealId: "m", status: "completed" });
+  await expect(logMeal({ userId: "u", mealText: "Rice" })).rejects.toMatchObject({ code: "INVALID_RESPONSE" });
+  expect(adapter).toHaveBeenCalledTimes(1);
+});
+
+test("validates linked reading responses and pagination", async () => {
+  const row = { id: "r", mealId: "m", recordedAt: "2026-01-01T10:00:00Z",
+    context: "post-meal", value: 99, unit: "mg/dL" };
+  respond({ userId: "u", readings: [row], hasMore: false });
+  await expect(getReadings("u", { mealId: "m" })).resolves.toMatchObject({ readings: [row] });
+  respond({ userId: "u", readings: [row] });
+  await expect(getReadings("u")).rejects.toMatchObject({ code: "INVALID_RESPONSE" });
+  respond(row);
+  await expect(saveReading("u", { ...row, mealId: "other" })).rejects.toMatchObject({ code: "INVALID_RESPONSE" });
+});
+
+test("sends trimmed suggestions to the selected profile and preserves gateway failures", async () => {
+  const suggestion = { mealType: "Lunch", meal: "Rice", preparation: "Cook", reason: "Familiar" };
+  respond({ userId: "u", suggestion, mealCount: 0, foodCount: 0 });
+  await expect(suggestMeal("u", " lunch ")).resolves.toMatchObject({ suggestion });
+  expect(request().url).toBe("/users/u/meal-suggestions");
+  expect(JSON.parse(request().data)).toEqual({ request: "lunch" });
+  for (const status of [403, 429, 503]) {
+    adapter.mockRejectedValueOnce({ response: { status, data: { error: "Gateway unavailable" } } });
+    await expect(suggestMeal("u", "lunch")).rejects.toMatchObject({ status, message: "Gateway unavailable" });
+  }
 });

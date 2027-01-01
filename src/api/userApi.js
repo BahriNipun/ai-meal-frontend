@@ -20,7 +20,7 @@ export async function getUsers({ all = false, limit, offset, signal } = {}) {
     params: all ? { all: true } : { limit, offset },
     signal,
   });
-  if (!Array.isArray(users)) {
+  if (!Array.isArray(users) || users.some(user => !user?.id)) {
     throw new ApiError("Expected a user list.", 200, "INVALID_RESPONSE");
   }
   return users;

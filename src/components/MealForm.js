@@ -46,7 +46,7 @@ export function MealForm({ user, close, onSave, initialText = "" }) {
         <label htmlFor="meal">What did you eat?</label>
         <textarea id="meal" className="form-control mt-1" rows="4" required value={text} disabled={busy}
           placeholder="Two eggs, a slice of toast and an apple" onChange={e => setText(e.target.value)} />
-        <small>Saving sends your meal for AI analysis.</small>
+        <small>Your meal is saved even when AI analysis is unavailable.</small>
         {error && <p className="alert alert-danger mt-3" role="alert">{error}</p>}
       </Modal.Body>
       <Modal.Footer>

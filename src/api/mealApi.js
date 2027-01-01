@@ -7,7 +7,7 @@ export async function logMeal({ userId, mealText, mealType }, { signal } = {}) {
   }, { signal });
 
   // All three statuses represent a saved meal. Never auto-retry a POST.
-  if (!result.mealId || !["completed", "analysis_unavailable", "processing_incomplete"].includes(result.status)) {
+  if (!result.mealId || result.userId !== userId || !["completed", "analysis_unavailable", "processing_incomplete"].includes(result.status)) {
     throw new ApiError("Unexpected response from the meal service.", 200, "INVALID_RESPONSE");
   }
   return result;

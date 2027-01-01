@@ -40,7 +40,7 @@ export default function GoalInput({ user }) {
             setError("");
           }} />
       </label>
-      <small>Your request, recent meals and frequent foods will be shared with Azure OpenAI for this suggestion.</small>
+      <small>Your request, recent meals and frequent foods may be sent to the configured AI gateway for this suggestion.</small>
       <button className="action mt-3" disabled={busy || !request.trim()}>
         {busy ? "Finding a meal…" : "Suggest a meal"}
       </button>
