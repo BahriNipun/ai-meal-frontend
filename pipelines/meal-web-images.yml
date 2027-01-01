@@ -59,7 +59,7 @@ stages:
           - bash: |
               set -euo pipefail
               out="$BUILD_ARTIFACTSTAGINGDIRECTORY"
-              docker buildx build --load --tag meal-coach-web:ci .
+              docker buildx build --pull --no-cache-filter runtime --load --tag meal-coach-web:ci .
               docker image inspect --format '{{.Id}}' meal-coach-web:ci > "$out/id"
               docker save -o "$out/web.tar" "$(cat "$out/id")"
             displayName: Build and export the frontend by image ID
@@ -79,8 +79,11 @@ stages:
               docker run --rm -v "$PWD/web.tar:/image.tar:ro" \
                 aquasec/trivy:0.71.0@sha256:016eae51fdcf989332a5404af7e8f625cd5d95d7c0907a221d080a996f556500 \
                 image --input /image.tar --scanners vuln --severity HIGH,CRITICAL \
-                --exit-code 1 --no-progress --timeout 15m
+                --exit-code 1 --no-progress --timeout 15m 2>&1 | tee "$BUILD_ARTIFACTSTAGINGDIRECTORY/trivy.txt"
             displayName: Block High and Critical vulnerabilities
+          - publish: $(Build.ArtifactStagingDirectory)/trivy.txt
+            artifact: trivy-report
+            condition: succeededOrFailed()
           - bash: |
               set -euo pipefail
               cd "$PIPELINE_WORKSPACE/candidate"
