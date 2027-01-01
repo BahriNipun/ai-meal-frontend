@@ -86,6 +86,33 @@ The build produces `build/`. Use `npm test` for interactive watch mode.
 | A meal was saved without analysis | Check the issue code and gateway access. Review the journal before submitting again to avoid duplicates. |
 | A photo is rejected | Confirm that a vision model is configured. Use one still JPEG, PNG or WebP up to 8 MiB and 25 megapixels. Text entry remains available. |
 
+## Docker and Nginx
+
+With Docker Desktop running and Meal API published on host port 7072, run
+`docker compose up -d --build web` and open http://127.0.0.1:17080.
+Use `docker compose logs web` for diagnostics and `docker compose down` to stop.
+Set `MEAL_WEB_PORT` to change the local port. Set `MEAL_API_UPSTREAM` to an HTTP
+host and port reachable from the container, for example `host.docker.internal:7072`.
+Recreate the container after changing it. Nginx resolves the host at startup.
+The standalone image defaults to `meal-api.meal-api.svc.cluster.local:8080`.
+
+The production browser bundle calls same-origin `/api`. Keep credentials out of the
+build. Nginx runs as UID 10001 on port 8080 and requires writable /tmp.
+`/health/live` checks Nginx and `/health/ready` checks the React entry file.
+Check an API request separately for upstream connectivity. A 502 indicates
+an upstream problem. Keep this MVP private until user authorization is in place.
+
+## Azure DevOps CI
+
+Register `pipelines/meal-web-images.yml` against this repository and authorize
+the dev environment and sc-dev service connection for main publication.
+PR validation runs tests, builds the image, scans it with Trivy and runs
+`pipelines/verify-image.sh` against an isolated echo API on Linux.
+Successful main builds for relevant paths automatically push the checked image
+to `acrnipunailabsdev.azurecr.io/meal/meal-web:<commit>-<buildId>`.
+The dev-image-digests artifact contains images.env with SOURCE_COMMIT and
+MEAL_WEB_IMAGE pinned by registry digest. Deployment is separate.
+
 ## Roadmap
 
 Proposed work, in priority order. These features are not included in the current MVP.
