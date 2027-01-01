@@ -111,7 +111,24 @@ PR validation runs tests, builds the image, scans it with Trivy and runs
 Successful main builds for relevant paths automatically push the checked image
 to `acrnipunailabsdev.azurecr.io/meal/meal-web:<commit>-<buildId>`.
 The dev-image-digests artifact contains images.env with SOURCE_COMMIT and
-MEAL_WEB_IMAGE pinned by registry digest. Deployment is separate.
+MEAL_WEB_IMAGE pinned by registry digest. The Promote stage runs after successful main publication.
+
+## Automated GitOps promotion
+
+Promote verifies the commit and digest, runs kubectl kustomize and opens
+an image-only PR against BahriNipun/ai-platform-infrastructure main.
+Flux reconciles after merge. The platform controls the replica count.
+
+Platform main must contain gitops/applications/meal-web/deployment.yaml.
+Use zero replicas for pending-release or a verified digest for an active replica.
+Set GITOPS_GITHUB_TOKEN as a secret Azure Pipelines variable with contents and
+pull requests write permissions scoped to the platform repository. Only the
+PR step receives it.
+
+Retry Promote after fixing permissions or missing manifests. An identical
+digest produces no PR. Branch promote/meal-web-<buildId> is reused on retry.
+Existing PRs including closed ones are reported and preserved. Separate builds
+can open concurrent PRs. Close superseded proposals before merging.
 
 ## Roadmap
 
