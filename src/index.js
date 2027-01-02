@@ -4,6 +4,7 @@ import { MsalProvider } from "@azure/msal-react";
 import { PublicClientApplication, BrowserCacheLocation } from "@azure/msal-browser";
 import "./index.css";
 import App from "./App";
+import { configureAccess } from "./api/apiClient";
 import AuthGate from "./AuthGate";
 import reportWebVitals from "./reportWebVitals";
 
@@ -18,6 +19,9 @@ async function start() {
   const clientId = config.clientId ?? process.env.REACT_APP_ENTRA_CLIENT_ID;
   if (!guid.test(tenant) || !guid.test(clientId)) throw new Error("Invalid Entra IDs");
 
+  const apiId = config.apiClientId || process.env.REACT_APP_ENTRA_API_CLIENT_ID || "f4b83178-2f1b-4864-9d4f-013a00170e55";
+  if (!guid.test(apiId)) throw new Error("Invalid API client ID");
+  const scope = "api://" + apiId + "/Meal.Access";
   const instance = new PublicClientApplication({
     auth: {
       clientId,
@@ -28,10 +32,11 @@ async function start() {
     cache: { cacheLocation: BrowserCacheLocation.SessionStorage },
   });
   await instance.initialize();
+  configureAccess(instance, scope);
   root.render(
     <React.StrictMode>
       <MsalProvider instance={instance}>
-        <AuthGate><App /></AuthGate>
+        <AuthGate scope={scope}><App /></AuthGate>
       </MsalProvider>
     </React.StrictMode>
   );

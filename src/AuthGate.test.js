@@ -7,7 +7,7 @@ jest.mock("@azure/msal-react", () => ({ useMsal: jest.fn() }));
 function mount(accounts = [], inProgress = "none") {
   const instance = {
     addEventCallback: jest.fn(), removeEventCallback: jest.fn(),
-    getActiveAccount: () => null, setActiveAccount: jest.fn(),
+    getActiveAccount: () => instance.active, setActiveAccount: jest.fn(a => { instance.active = a; }),
     loginRedirect: jest.fn(), logoutRedirect: jest.fn(),
   };
   useMsal.mockReturnValue({ instance, accounts, inProgress });

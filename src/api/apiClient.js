@@ -15,6 +15,28 @@ const apiClient = axios.create({
   headers: { Accept: "application/json" },
 });
 
+export function configureAccess(instance, scope) {
+  return apiClient.interceptors.request.use(async config => {
+    const target = new URL(apiClient.getUri(config), window.location.origin);
+    if (target.origin !== window.location.origin || !target.pathname.startsWith("/api/")) {
+      throw new ApiError("Untrusted API destination.");
+    }
+    const account = instance.getActiveAccount();
+    if (!account) throw new ApiError("Sign in again.", 401);
+    let result;
+    try {
+      result = await instance.acquireTokenSilent({ account, scopes: [scope] });
+    } catch {
+      throw new ApiError("Could not renew your session. Sign out and sign in again.", 401);
+    }
+    if (account.homeAccountId !== instance.getActiveAccount()?.homeAccountId) {
+      throw new ApiError("Account changed.", 401);
+    }
+    config.headers.Authorization = "Bearer " + result.accessToken;
+    return config;
+  });
+}
+
 apiClient.interceptors.response.use(
   ({ data, status }) => {
     // A misconfigured SPA proxy can return index.html with HTTP 200.
@@ -24,7 +46,7 @@ apiClient.interceptors.response.use(
     return data;
   },
   (error) => {
-    if (axios.isCancel(error)) throw error;
+    if (error instanceof ApiError || axios.isCancel(error)) throw error;
     const { response, code } = error;
     const message = response?.data?.error;
     if (response) {
