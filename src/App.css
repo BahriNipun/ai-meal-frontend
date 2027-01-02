@@ -1,3 +1,4 @@
+.auth-card { max-width:440px; margin:12vh auto; padding:32px; border:1px solid var(--line); border-radius:20px; background:white; }
 :root { --ink:#163d34; --green:#175746; --muted:#586f68; --line:#dce6df; }
 body { margin:0; color:var(--ink); background:#f6f8f4; font-family: "Segoe UI", system-ui, sans-serif; }
 button, select { cursor:pointer; }

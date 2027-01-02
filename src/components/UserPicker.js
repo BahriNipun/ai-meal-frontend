@@ -12,6 +12,10 @@ function remember(id) {
   }
 }
 
+export function clearSavedProfile() {
+  remember(null);
+}
+
 function savedId() {
   try {
     return sessionStorage.getItem(storageKey);

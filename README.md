@@ -27,6 +27,23 @@ New AI estimates use **1–3 low, 4–7 medium and 8–10 high**. Older categori
 
 Use Node.js and npm with the committed [lockfile](package-lock.json). The examples use PowerShell. The frontend and API run in separate terminals.
 
+### Microsoft Entra sign-in
+
+Register a single-tenant SPA with the root redirect URI `http://localhost:3000/` (or `http://localhost:17080/` for Compose). Use localhost consistently when opening the UI. For deployed sites register the HTTPS origin with a trailing slash. No client secret is needed.
+
+For npm start, create `.env.local` with these public IDs and restart the server.
+
+```dotenv
+REACT_APP_ENTRA_TENANT_ID=<directory-tenant-guid>
+REACT_APP_ENTRA_CLIENT_ID=<frontend-application-guid>
+```
+
+For Compose or AKS set `ENTRA_TENANT_ID` and `ENTRA_CLIENT_ID` in the container environment. NGINX serves these values at `/auth-config.json`. Missing or malformed IDs block the dashboard even when health checks pass.
+
+Sign in, refresh to check session restoration, then sign out. The UI should return to sign-in. The API still allows direct access and demo profiles are shared. Keep the service private.
+
+### Start the development server
+
 1. Choose a backend. The default is the [Docker Compose FastAPI and PostgreSQL stack](https://github.com/BahriNipun/ai-meal-intelligence-coach#run-the-complete-stack-in-docker) on port 7072. For a host Python instance use port 7071. For the private AKS deployment, use the existing authorized port-forward on port 17072. Keep its terminal open. Writes through that tunnel persist in shared dev PostgreSQL.
 2. From the frontend repository, start the development server. Set the port in this terminal only. Do not change the Docker Compose port when selecting AKS.
 
@@ -37,7 +54,7 @@ Invoke-RestMethod "http://127.0.0.1:$env:MEAL_API_PORT/health/ready"
 npm start
 ```
 
-3. Open [the frontend](http://127.0.0.1:3000). Create or select a synthetic profile. Choose **Log a meal**, enter “Rice and chickpeas”, and save once. Refresh to confirm the meal is in history.
+3. Open [the frontend](http://localhost:3000). Sign in. Create or select a synthetic profile. Choose **Log a meal**, enter “Rice and chickpeas”, and save once. Refresh to confirm the meal is in history.
 4. Save a synthetic linked glucose reading and check the same profile after a refresh. The API returns normalized mg/dL even when a value was entered in mmol/L.
 
 ### API configuration
@@ -89,7 +106,7 @@ The build produces `build/`. Use `npm test` for interactive watch mode.
 ## Docker and Nginx
 
 With Docker Desktop running and Meal API published on host port 7072, run
-`docker compose up -d --build web` and open http://127.0.0.1:17080.
+`docker compose up -d --build web` and open http://localhost:17080.
 Use `docker compose logs web` for diagnostics and `docker compose down` to stop.
 Set `MEAL_WEB_PORT` to change the local port. Set `MEAL_API_UPSTREAM` to an HTTP
 host and port reachable from the container, for example `host.docker.internal:7072`.

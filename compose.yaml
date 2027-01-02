@@ -5,6 +5,8 @@ services:
     ports:
       - "127.0.0.1:${MEAL_WEB_PORT:-17080}:8080"
     environment:
+      ENTRA_TENANT_ID: ${ENTRA_TENANT_ID:-}
+      ENTRA_CLIENT_ID: ${ENTRA_CLIENT_ID:-}
       MEAL_API_UPSTREAM: ${MEAL_API_UPSTREAM:-host.docker.internal:7072}
     read_only: true
     tmpfs:
